@@ -13,6 +13,35 @@ Releases are automated with [release-please](https://github.com/googleapis/relea
 Versioning is pre-1.0: `feat` bumps the minor version (one per step of the series), `fix` the patch.
 The release PR can stay open and accumulate changes; merge it when a step is complete.
 
+## Container image
+
+The [`Publish image`](../.github/workflows/publish-image.yml) workflow pushes the `order-api` image to
+GitHub Container Registry (`ghcr.io/vitordasilvaoliveira/distributed-systems-lab/order-api`):
+
+| Event | Tags |
+| --- | --- |
+| Push to `main` | `sha-<short commit>` |
+| Release tag `vX.Y.Z` | `vX.Y.Z`, `latest` |
+
+Every image carries three attestations, bound to its digest:
+
+- an **SBOM** (SPDX): every package and library inside the image, with its version;
+- **SLSA provenance** from BuildKit: how it was built (Dockerfile, base images, build arguments);
+- **signed build provenance** from GitHub (Sigstore): which repository, workflow and commit built it.
+
+Check them:
+
+```bash
+IMAGE=ghcr.io/vitordasilvaoliveira/distributed-systems-lab/order-api:latest
+
+# Signed provenance: fails if the image was not built by this repository's workflow.
+gh attestation verify "oci://$IMAGE" --repo VitorDaSilvaOliveira/distributed-systems-lab
+
+# SBOM and BuildKit provenance stored in the registry.
+docker buildx imagetools inspect "$IMAGE" --format '{{ json .SBOM }}'
+docker buildx imagetools inspect "$IMAGE" --format '{{ json .Provenance }}'
+```
+
 ## One-time setup: release GitHub App
 
 PRs opened with the default `GITHUB_TOKEN` do not trigger workflows, so the release PR would never
