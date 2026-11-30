@@ -1,4 +1,4 @@
-<!-- translation-of: README.md sha:9ead26548c520435de6179e0c895512f7665ceb3 (update with: scripts/translations.sh sync) -->
+<!-- translation-of: README.md sha:1d76bff2867be3c1840227bce8583f44785a0743 (update with: scripts/translations.sh sync) -->
 # distributed-systems-lab
 
 [English](README.md) | [Português](README.pt-BR.md) | **Español**
@@ -29,8 +29,8 @@ Las partes punteadas llegan en los próximos pasos.
 
 | # | Concepto | Estado | ADR | Publicación |
 | --- | --- | --- | --- | --- |
-| 0 | Flujo de entrega y salvaguardas del repositorio | ✅ | [0004](docs/adr/0004-delivery-workflow.md) | — |
-| 1 | Imágenes de contenedor ligeras y seguras | 🚧 | — | — |
+| 0 | Flujo de entrega y salvaguardas del repositorio | ✅ | [0004](docs/adr/0004-delivery-workflow.md) | [#0](https://lnkd.in/p/dg9x8d_k) |
+| 1 | Imágenes de contenedor ligeras, seguras y verificables | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | — |
 | 2 | Colas vs. pub/sub | ⏳ | — | — |
 | 3 | Idempotencia, reintentos y DLQ | ⏳ | — | — |
 | 4 | Patrón outbox | ⏳ | — | — |
@@ -49,6 +49,12 @@ Requisitos: Docker. (Java 25 solo si quieres ejecutarlo fuera de contenedores.)
 docker compose up --build -d
 curl -X POST localhost:8080/orders -H "Content-Type: application/json" -d '{"customer":"ana","amount":99.9}'
 curl localhost:8080/orders
+```
+
+O ejecuta la imagen publicada (con SBOM y procedencia, ver [docs/releasing.md](docs/releasing.md#container-image)):
+
+```bash
+docker run --rm -p 8080:8080 ghcr.io/vitordasilvaoliveira/distributed-systems-lab/order-api:latest
 ```
 
 Compilar y probar sin Docker:
