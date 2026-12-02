@@ -3,6 +3,12 @@ server:
 spring:
   application:
     name: order-api
+  # Local defaults; docker-compose.yml points the host to the rabbitmq service.
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: lab
+    password: lab
 management:
   endpoints:
     web:

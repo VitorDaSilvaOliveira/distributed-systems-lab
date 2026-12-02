@@ -26,15 +26,23 @@ public class OrderController {
 
     public record Order(long id, String customer, BigDecimal amount, String status, Instant createdAt) {}
 
-    // In-memory for now; persistence and messaging arrive in step #2.
+    // In-memory on purpose: this lab simulates persistence and focuses on the messaging.
     private final Map<Long, Order> orders = new ConcurrentHashMap<>();
     private final AtomicLong seq = new AtomicLong();
+    private final OrderCreatedPublisher events;
+
+    public OrderController(OrderCreatedPublisher events) {
+        this.events = events;
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Order create(@Valid @RequestBody CreateOrder in) {
         var order = new Order(seq.incrementAndGet(), in.customer(), in.amount(), "CREATED", Instant.now());
         orders.put(order.id(), order);
+        // Two separate writes: if the broker is down, the order is stored but the event is lost.
+        // That gap is the subject of step #4 (outbox pattern).
+        events.publish(order);
         return order;
     }
 

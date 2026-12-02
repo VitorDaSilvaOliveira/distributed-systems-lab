@@ -1,10 +1,26 @@
+# The whole platform locally: docker compose up --build -d
+# Messaging topology: rabbitmq/definitions.json (see rabbitmq/README.md).
 services:
+  rabbitmq:
+    image: rabbitmq:4.4.1-management@sha256:d74949457982b2e9d353f8c983f6b490b3b19b83c75209761c338df4c886fc52
+    ports:
+      - "5672:5672" # AMQP
+      - "15672:15672" # management UI: http://localhost:15672 (lab / lab)
+    volumes:
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-lab.conf:ro
+      - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
   order-api:
-    build:
-      context: ./order-api
-      dockerfile: Dockerfile
+    build: ./order-api
     ports:
       - "8080:8080"
     environment:
-      PORT: "8080"
-    restart: unless-stopped
+      SPRING_RABBITMQ_HOST: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
