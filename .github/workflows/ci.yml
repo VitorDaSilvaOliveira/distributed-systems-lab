@@ -67,8 +67,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Layer cache shared with publish-image.yml (same scope): the dependency layer is rebuilt only
+      # when the pom changes, so most runs do not download from Maven Central at all (it answers
+      # HTTP 429 when many builds hit it at once).
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build image
-        run: docker build -t "${{ matrix.service }}:ci" "${{ matrix.service }}"
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.service }}
+          tags: ${{ matrix.service }}:ci
+          load: true
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
       # Trivy runs from the image pinned in tools/compose.yaml (same as scripts/measure-images.sh).
       - name: Cache key for the vulnerability database
