@@ -1,4 +1,4 @@
-<!-- translation-of: README.md sha:5aeb6103e8f115a9bb87d31b97b6d213c4953d36 (update with: scripts/translations.sh sync) -->
+<!-- translation-of: README.md sha:ecb0664c4fc6d360820ec17e5a2f35a17594ece6 (update with: scripts/translations.sh sync) -->
 # distributed-systems-lab
 
 [English](README.md) | [Português](README.pt-BR.md) | **Español**
@@ -18,12 +18,14 @@ Cada paso se documenta en un [Architecture Decision Record](docs/adr/) (registro
 ```mermaid
 flowchart LR
     client([Cliente]) -->|HTTP| api[order-api]
-    api -. "#2" .-> broker[(Message broker)]
-    broker -.-> pay[payment-worker]
-    broker -.-> notif[notification-worker]
+    api -->|OrderCreated| ex{{exchange: orders}}
+    ex -->|order.created| qp[(payment.order-created)]
+    ex -->|order.created| qn[(notification.order-created)]
+    qp --> pay[payment-worker × N]
+    qn --> notif[notification-worker]
 ```
 
-Las partes punteadas llegan en los próximos pasos.
+Cada pedido se publica una vez y se copia a una cola por servicio consumidor (pub/sub); las réplicas de un servicio se reparten su cola (competing consumers). Topología: [rabbitmq/](rabbitmq/README.md); evento: [OrderCreated](docs/events/order-created.md).
 
 ## Hoja de ruta
 
@@ -31,7 +33,7 @@ Las partes punteadas llegan en los próximos pasos.
 | --- | --- | --- | --- | --- |
 | 0 | Flujo de entrega y salvaguardas del repositorio | ✅ | [0004](docs/adr/0004-delivery-workflow.md) | [#0](https://lnkd.in/p/dg9x8d_k) |
 | 1 | Imágenes de contenedor ligeras, seguras y verificables | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | [#1](https://lnkd.in/p/dGm8hzYh) |
-| 2 | Colas vs. pub/sub | ⏳ | — | — |
+| 2 | Colas vs. pub/sub | ✅ | [0006](docs/adr/0006-messaging-model.md) | — |
 | 3 | Idempotencia, reintentos y DLQ | ⏳ | — | — |
 | 4 | Patrón outbox | ⏳ | — | — |
 | 5 | Sagas y compensaciones | ⏳ | — | — |
@@ -46,21 +48,20 @@ Las partes punteadas llegan en los próximos pasos.
 Requisitos: Docker. (Java 25 solo si quieres ejecutarlo fuera de contenedores.)
 
 ```bash
-docker compose up --build -d
+docker compose up --build -d                              # RabbitMQ + los tres servicios
 curl -X POST localhost:8080/orders -H "Content-Type: application/json" -d '{"customer":"ana","amount":99.9}'
-curl localhost:8080/orders
+docker compose logs payment-worker notification-worker    # el pedido se cobró y se notificó
+docker compose up -d --scale payment-worker=2             # dos réplicas se reparten la cola de pagos
+scripts/demo-messaging.sh                                 # colas vs. pub/sub, medido
 ```
 
-O ejecuta la imagen publicada (con SBOM y procedencia, ver [docs/releasing.md](docs/releasing.md#container-image)):
-
-```bash
-docker run --rm -p 8080:8080 ghcr.io/vitordasilvaoliveira/distributed-systems-lab/order-api:latest
-```
+Panel de RabbitMQ: <http://localhost:15672> (`lab` / `lab`, solo local). Cada servicio también se publica
+en GitHub Container Registry con SBOM y procedencia ([docs/releasing.md](docs/releasing.md#container-image)).
 
 Compilar y probar sin Docker:
 
 ```bash
-cd order-api
+cd order-api          # o payment-worker, notification-worker
 ./mvnw verify          # compila, prueba, verifica el formato y genera la cobertura
 ./mvnw spotless:apply  # corrige el formato
 ```
@@ -68,11 +69,16 @@ cd order-api
 ## Estructura del repositorio
 
 ```
-order-api/        servicio Spring Boot
-k6/               pruebas de carga
-scripts/          herramientas del repositorio
-docs/adr/         registros de decisión de arquitectura
-.github/          workflows de CI, plantillas, Dependabot
+order-api/            API HTTP: crea pedidos y publica OrderCreated
+payment-worker/       consumidor: cobra los pedidos (simulado)
+notification-worker/  consumidor: notifica a los clientes (simulado)
+rabbitmq/             topología de mensajería (exchanges, colas, bindings)
+k6/                   pruebas de carga
+scripts/              herramientas del repositorio
+docs/adr/             registros de decisiones de arquitectura
+docs/events/          contratos de los eventos
+docs/results/         resultados medidos de cada paso
+.github/              workflows de CI, plantillas, Dependabot
 ```
 
 ## Cómo contribuir
