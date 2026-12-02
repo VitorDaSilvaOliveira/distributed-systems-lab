@@ -27,7 +27,8 @@ native() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else pri
 
 workdir="$(native "$(mktemp -d)")"
 cleanup() {
-  docker rm -f dsl-measure-naive dsl-measure-optimized >/dev/null 2>&1 || true
+  docker rm -f dsl-measure-naive dsl-measure-optimized dsl-measure-rabbitmq >/dev/null 2>&1 || true
+  docker network rm dsl-measure >/dev/null 2>&1 || true
   rm -rf "$workdir"
 }
 trap cleanup EXIT
@@ -42,6 +43,19 @@ if ! docker buildx inspect "$BUILDER" >/dev/null 2>&1; then
   docker buildx create --name "$BUILDER" --driver docker-container >/dev/null
 fi
 docker buildx inspect --bootstrap "$BUILDER" >/dev/null
+
+# Since step #2, order-api publishes every order to RabbitMQ: start a broker with the lab topology.
+log "starting RabbitMQ"
+rabbitmq_image="$(sed -n 's/^ *image: \(rabbitmq:.*\)$/\1/p' docker-compose.yml)"
+docker network create dsl-measure >/dev/null
+docker run -d --name dsl-measure-rabbitmq --network dsl-measure \
+  -v "$(native "$PWD/rabbitmq/rabbitmq.conf"):/etc/rabbitmq/conf.d/20-lab.conf:ro" \
+  -v "$(native "$PWD/rabbitmq/definitions.json"):/etc/rabbitmq/definitions.json:ro" \
+  "$rabbitmq_image" >/dev/null
+for _ in $(seq 1 60); do
+  if docker exec dsl-measure-rabbitmq rabbitmq-diagnostics -q check_running >/dev/null 2>&1; then break; fi
+  sleep 2
+done
 
 declare -A result
 
@@ -98,7 +112,8 @@ EOF
   log "$name: startup"
   docker rm -f "$container" >/dev/null 2>&1 || true
   t0="$(now_ms)"
-  docker run -d --name "$container" -p "$port:8080" "$tag" >/dev/null
+  docker run -d --name "$container" --network dsl-measure -p "$port:8080" \
+    -e SPRING_RABBITMQ_HOST=dsl-measure-rabbitmq "$tag" >/dev/null
   local ready=""
   for _ in $(seq 1 300); do
     if curl -sf "http://localhost:$port/actuator/health/readiness" >/dev/null 2>&1; then
