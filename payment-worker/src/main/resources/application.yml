@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: payment-worker
+  # Local defaults; docker-compose.yml points the host to the rabbitmq service.
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: lab
+    password: lab
+    listener:
+      simple:
+        # Take one message at a time: the next one is delivered only after the previous one is
+        # acknowledged, so replicas share the queue evenly instead of one grabbing a batch.
+        prefetch: 1
+        # Acknowledge after the listener returns; if it throws, the message goes back to the queue.
+        # (Retries and dead letters are step #3.)
+        acknowledge-mode: auto
+lab:
+  payment:
+    # How long a simulated payment takes.
+    time: 200ms

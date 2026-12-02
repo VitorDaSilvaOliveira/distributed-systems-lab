@@ -15,8 +15,9 @@ The release PR can stay open and accumulate changes; merge it when a step is com
 
 ## Container image
 
-The [`Publish image`](../.github/workflows/publish-image.yml) workflow pushes the `order-api` image to
-GitHub Container Registry (`ghcr.io/vitordasilvaoliveira/distributed-systems-lab/order-api`):
+The [`Publish image`](../.github/workflows/publish-image.yml) workflow pushes one image per service to
+GitHub Container Registry (`ghcr.io/vitordasilvaoliveira/distributed-systems-lab/<service>`, for
+`order-api`, `payment-worker` and `notification-worker`):
 
 | Event | Tags |
 | --- | --- |

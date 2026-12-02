@@ -15,10 +15,30 @@ services:
       timeout: 10s
       retries: 30
 
+  # Producer: publishes OrderCreated to the "orders" exchange.
   order-api:
     build: ./order-api
     ports:
       - "8080:8080"
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # Consumer of payment.order-created. Scale it to see replicas share the queue:
+  #   docker compose up -d --scale payment-worker=2
+  payment-worker:
+    build: ./payment-worker
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # Consumer of notification.order-created: receives every order, independently of payment-worker.
+  notification-worker:
+    build: ./notification-worker
     environment:
       SPRING_RABBITMQ_HOST: rabbitmq
     depends_on:

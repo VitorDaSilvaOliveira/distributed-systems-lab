@@ -13,6 +13,16 @@
           "type": "xml",
           "path": "order-api/pom.xml",
           "xpath": "//*[local-name()='project']/*[local-name()='version']"
+        },
+        {
+          "type": "xml",
+          "path": "payment-worker/pom.xml",
+          "xpath": "//*[local-name()='project']/*[local-name()='version']"
+        },
+        {
+          "type": "xml",
+          "path": "notification-worker/pom.xml",
+          "xpath": "//*[local-name()='project']/*[local-name()='version']"
         }
       ]
     }

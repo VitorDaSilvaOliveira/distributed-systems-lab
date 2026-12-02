@@ -26,10 +26,12 @@ Example: `feat(order-api): publish OrderCreated via outbox`
 
 ## Local checks
 
+Each service (`order-api`, `payment-worker`, `notification-worker`) is an independent Maven project:
+
 ```bash
-cd order-api
+cd order-api            # or payment-worker, notification-worker
 ./mvnw spotless:apply   # format
-./mvnw verify           # what CI runs
+./mvnw verify           # what CI runs for that service
 ```
 
 ## Architecture decisions
@@ -56,14 +58,14 @@ scripts/translations.sh sync README.es.md  # after updating a translation, recor
 
 ## Container image security
 
-CI scans the `order-api` image with Trivy (pinned in [`tools/compose.yaml`](tools/compose.yaml)) on every
+CI scans every service image with Trivy (pinned in [`tools/compose.yaml`](tools/compose.yaml)) on every
 pull request, on `main` and weekly:
 
 - the `Docker image` check **fails on HIGH or CRITICAL vulnerabilities that have a fix available**;
 - all HIGH and CRITICAL findings, fixable or not, are uploaded to the repository's code scanning alerts.
 
 Fix a finding by updating the dependency or the base image digest. If it has to be accepted instead,
-add it to [`order-api/.trivyignore.yaml`](order-api/.trivyignore.yaml) with a `statement` (why) and an
+add it to the service's `.trivyignore.yaml` (e.g. [`order-api/.trivyignore.yaml`](order-api/.trivyignore.yaml)) with a `statement` (why) and an
 `expired_at` date. To run the same scan locally:
 
 ```bash

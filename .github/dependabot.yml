@@ -8,7 +8,7 @@ version: 2
 
 updates:
   - package-ecosystem: "maven"
-    directory: "/order-api"
+    directories: ["/order-api", "/payment-worker", "/notification-worker"]
     schedule:
       interval: "weekly"
       day: "monday"
@@ -27,7 +27,7 @@ updates:
     labels: ["type:dependencies"]
 
   - package-ecosystem: "docker"
-    directory: "/order-api"
+    directories: ["/order-api", "/payment-worker", "/notification-worker"]
     schedule:
       interval: "weekly"
       day: "monday"
@@ -39,9 +39,9 @@ updates:
       docker:
         patterns: ["*"]
     ignore:
-      # The maven image is the frozen "before" picture (Dockerfile.naive) and the build stage of
-      # Dockerfile, where its Maven version must match the Maven Wrapper (the build checks it):
-      # update its tag and digest by hand together with the wrapper.
+      # The maven image is the frozen "before" picture (order-api/Dockerfile.naive) and the build stage
+      # of every Dockerfile, where its Maven version must match the Maven Wrapper (the build checks it):
+      # update its tag and digest by hand together with the wrappers.
       - dependency-name: "maven"
     commit-message:
       prefix: "build(docker)"
