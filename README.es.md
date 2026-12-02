@@ -1,4 +1,4 @@
-<!-- translation-of: README.md sha:1d76bff2867be3c1840227bce8583f44785a0743 (update with: scripts/translations.sh sync) -->
+<!-- translation-of: README.md sha:5aeb6103e8f115a9bb87d31b97b6d213c4953d36 (update with: scripts/translations.sh sync) -->
 # distributed-systems-lab
 
 [English](README.md) | [Português](README.pt-BR.md) | **Español**
@@ -30,7 +30,7 @@ Las partes punteadas llegan en los próximos pasos.
 | # | Concepto | Estado | ADR | Publicación |
 | --- | --- | --- | --- | --- |
 | 0 | Flujo de entrega y salvaguardas del repositorio | ✅ | [0004](docs/adr/0004-delivery-workflow.md) | [#0](https://lnkd.in/p/dg9x8d_k) |
-| 1 | Imágenes de contenedor ligeras, seguras y verificables | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | — |
+| 1 | Imágenes de contenedor ligeras, seguras y verificables | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | [#1](https://lnkd.in/p/dGm8hzYh) |
 | 2 | Colas vs. pub/sub | ⏳ | — | — |
 | 3 | Idempotencia, reintentos y DLQ | ⏳ | — | — |
 | 4 | Patrón outbox | ⏳ | — | — |

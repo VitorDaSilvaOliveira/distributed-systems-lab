@@ -1,4 +1,4 @@
-<!-- translation-of: README.md sha:1d76bff2867be3c1840227bce8583f44785a0743 (update with: scripts/translations.sh sync) -->
+<!-- translation-of: README.md sha:5aeb6103e8f115a9bb87d31b97b6d213c4953d36 (update with: scripts/translations.sh sync) -->
 # distributed-systems-lab
 
 [English](README.md) | **Português** | [Español](README.es.md)
@@ -30,7 +30,7 @@ As partes tracejadas chegam nos próximos passos.
 | # | Conceito | Status | ADR | Post |
 | --- | --- | --- | --- | --- |
 | 0 | Fluxo de entrega e guardrails do repositório | ✅ | [0004](docs/adr/0004-delivery-workflow.md) | [#0](https://lnkd.in/p/dg9x8d_k) |
-| 1 | Imagens de container enxutas, seguras e verificáveis | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | — |
+| 1 | Imagens de container enxutas, seguras e verificáveis | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | [#1](https://lnkd.in/p/dGm8hzYh) |
 | 2 | Filas vs. pub/sub | ⏳ | — | — |
 | 3 | Idempotência, retries e DLQ | ⏳ | — | — |
 | 4 | Outbox pattern | ⏳ | — | — |

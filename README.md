@@ -27,7 +27,7 @@ Dashed parts arrive in upcoming steps.
 | # | Concept | Status | ADR | Post |
 | --- | --- | --- | --- | --- |
 | 0 | Delivery workflow and repository guardrails | ✅ | [0004](docs/adr/0004-delivery-workflow.md) | [#0](https://lnkd.in/p/dg9x8d_k) |
-| 1 | Lean, secure and verifiable container images | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | — |
+| 1 | Lean, secure and verifiable container images | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | [#1](https://lnkd.in/p/dGm8hzYh) |
 | 2 | Queues vs. pub/sub | ⏳ | — | — |
 | 3 | Idempotency, retries and DLQ | ⏳ | — | — |
 | 4 | Outbox pattern | ⏳ | — | — |
