@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.4.0](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/compare/v0.3.0...v0.4.0) (2026-12-02)
+
+
+### Features
+
+* add payment and notification workers ([#47](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/47)) ([b0275aa](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/b0275aa63af47757da2306ff23c5d57a2397eaf2)), closes [#39](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/39) [#40](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/40) [#41](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/41)
+* **order-api:** publish OrderCreated to RabbitMQ ([#46](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/46)) ([d429e63](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/d429e63bffaf0e0021c263e61d091ccc11fa2a79)), closes [#37](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/37) [#38](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/38)
+
+
+### Documentation
+
+* **adr:** record the messaging model ([#49](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/49)) ([fe6b17e](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/fe6b17eeec3e556b520cf88191c74ac4bfd5e7ae)), closes [#43](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/43)
+* link the post of step [#1](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/1) ([#36](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/36)) ([756a84d](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/756a84dff729774e0d064928223176f2bda1ce61)), closes [#18](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/18)
+
+
+### Continuous Integration
+
+* cache image builds to avoid Maven Central rate limits ([#50](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/50)) ([be98a09](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/be98a09ae6dbc69afdf00ee6e185d0ba4191215e))
+
 ## [0.3.0](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/compare/v0.2.1...v0.3.0) (2026-11-30)
 
 
