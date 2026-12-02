@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/compare/v0.4.0...v0.4.1) (2026-12-02)
+
+
+### Documentation
+
+* link the post of step [#2](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/2) ([#52](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/52)) ([62530b8](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/62530b8343acef3a17a10f5a677930cf093c3074)), closes [#44](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/44)
+
 ## [0.4.0](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/compare/v0.3.0...v0.4.0) (2026-12-02)
 
 
