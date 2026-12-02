@@ -11,3 +11,4 @@ New ADRs start from the [template](0000-template.md).
 | [0003](0003-java-25-and-spring-boot-4.md) | Java 25 and Spring Boot 4 for services | Accepted | — |
 | [0004](0004-delivery-workflow.md) | Delivery workflow and repository guardrails | Accepted | #0 |
 | [0005](0005-container-image-strategy.md) | Container image strategy: multi-stage, distroless, pinned, scanned and attested | Accepted | #1 |
+| [0006](0006-messaging-model.md) | Messaging: pub/sub between services, a queue inside each service (RabbitMQ) | Accepted | #2 |

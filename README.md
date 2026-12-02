@@ -15,12 +15,14 @@ Each step is documented as an [Architecture Decision Record](docs/adr/) and expl
 ```mermaid
 flowchart LR
     client([Client]) -->|HTTP| api[order-api]
-    api -. "#2" .-> broker[(Message broker)]
-    broker -.-> pay[payment-worker]
-    broker -.-> notif[notification-worker]
+    api -->|OrderCreated| ex{{exchange: orders}}
+    ex -->|order.created| qp[(payment.order-created)]
+    ex -->|order.created| qn[(notification.order-created)]
+    qp --> pay[payment-worker × N]
+    qn --> notif[notification-worker]
 ```
 
-Dashed parts arrive in upcoming steps.
+Every order is published once and copied to one queue per consuming service (pub/sub); the replicas of a service share its queue (competing consumers). Topology: [rabbitmq/](rabbitmq/README.md); event: [OrderCreated](docs/events/order-created.md).
 
 ## Roadmap
 
@@ -28,7 +30,7 @@ Dashed parts arrive in upcoming steps.
 | --- | --- | --- | --- | --- |
 | 0 | Delivery workflow and repository guardrails | ✅ | [0004](docs/adr/0004-delivery-workflow.md) | [#0](https://lnkd.in/p/dg9x8d_k) |
 | 1 | Lean, secure and verifiable container images | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | [#1](https://lnkd.in/p/dGm8hzYh) |
-| 2 | Queues vs. pub/sub | ⏳ | — | — |
+| 2 | Queues vs. pub/sub | ✅ | [0006](docs/adr/0006-messaging-model.md) | — |
 | 3 | Idempotency, retries and DLQ | ⏳ | — | — |
 | 4 | Outbox pattern | ⏳ | — | — |
 | 5 | Sagas and compensations | ⏳ | — | — |
@@ -43,21 +45,20 @@ Dashed parts arrive in upcoming steps.
 Requirements: Docker. (Java 25 only if you want to run outside containers.)
 
 ```bash
-docker compose up --build -d
+docker compose up --build -d                              # RabbitMQ + the three services
 curl -X POST localhost:8080/orders -H "Content-Type: application/json" -d '{"customer":"ana","amount":99.9}'
-curl localhost:8080/orders
+docker compose logs payment-worker notification-worker    # the order was charged and notified
+docker compose up -d --scale payment-worker=2             # two replicas share the payment queue
+scripts/demo-messaging.sh                                 # queues vs. pub/sub, measured
 ```
 
-Or run the published image (with SBOM and provenance, see [docs/releasing.md](docs/releasing.md#container-image)):
-
-```bash
-docker run --rm -p 8080:8080 ghcr.io/vitordasilvaoliveira/distributed-systems-lab/order-api:latest
-```
+RabbitMQ management UI: <http://localhost:15672> (`lab` / `lab`, local only). Every service is also
+published to GitHub Container Registry with an SBOM and provenance ([docs/releasing.md](docs/releasing.md#container-image)).
 
 Build and test without Docker:
 
 ```bash
-cd order-api
+cd order-api          # or payment-worker, notification-worker
 ./mvnw verify          # compile, test, format check, coverage report
 ./mvnw spotless:apply  # fix formatting
 ```
@@ -65,11 +66,16 @@ cd order-api
 ## Repository layout
 
 ```
-order-api/        Spring Boot service
-k6/               load tests
-scripts/          repository tooling
-docs/adr/         architecture decision records
-.github/          CI workflows, templates, Dependabot
+order-api/            HTTP API: creates orders, publishes OrderCreated
+payment-worker/       consumer: charges orders (simulated)
+notification-worker/  consumer: notifies customers (simulated)
+rabbitmq/             messaging topology (exchanges, queues, bindings)
+k6/                   load tests
+scripts/              repository tooling
+docs/adr/             architecture decision records
+docs/events/          event contracts
+docs/results/         measured results of each step
+.github/              CI workflows, templates, Dependabot
 ```
 
 ## Contributing

@@ -1,4 +1,4 @@
-<!-- translation-of: README.md sha:5aeb6103e8f115a9bb87d31b97b6d213c4953d36 (update with: scripts/translations.sh sync) -->
+<!-- translation-of: README.md sha:ecb0664c4fc6d360820ec17e5a2f35a17594ece6 (update with: scripts/translations.sh sync) -->
 # distributed-systems-lab
 
 [English](README.md) | **Português** | [Español](README.es.md)
@@ -18,12 +18,14 @@ Cada passo é documentado em um [Architecture Decision Record](docs/adr/) (regis
 ```mermaid
 flowchart LR
     client([Cliente]) -->|HTTP| api[order-api]
-    api -. "#2" .-> broker[(Message broker)]
-    broker -.-> pay[payment-worker]
-    broker -.-> notif[notification-worker]
+    api -->|OrderCreated| ex{{exchange: orders}}
+    ex -->|order.created| qp[(payment.order-created)]
+    ex -->|order.created| qn[(notification.order-created)]
+    qp --> pay[payment-worker × N]
+    qn --> notif[notification-worker]
 ```
 
-As partes tracejadas chegam nos próximos passos.
+Cada pedido é publicado uma vez e copiado para uma fila por serviço consumidor (pub/sub); as réplicas de um serviço dividem a fila dele (competing consumers). Topologia: [rabbitmq/](rabbitmq/README.md); evento: [OrderCreated](docs/events/order-created.md).
 
 ## Roadmap
 
@@ -31,7 +33,7 @@ As partes tracejadas chegam nos próximos passos.
 | --- | --- | --- | --- | --- |
 | 0 | Fluxo de entrega e guardrails do repositório | ✅ | [0004](docs/adr/0004-delivery-workflow.md) | [#0](https://lnkd.in/p/dg9x8d_k) |
 | 1 | Imagens de container enxutas, seguras e verificáveis | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | [#1](https://lnkd.in/p/dGm8hzYh) |
-| 2 | Filas vs. pub/sub | ⏳ | — | — |
+| 2 | Filas vs. pub/sub | ✅ | [0006](docs/adr/0006-messaging-model.md) | — |
 | 3 | Idempotência, retries e DLQ | ⏳ | — | — |
 | 4 | Outbox pattern | ⏳ | — | — |
 | 5 | Sagas e compensações | ⏳ | — | — |
@@ -46,21 +48,20 @@ As partes tracejadas chegam nos próximos passos.
 Requisitos: Docker. (Java 25 só se quiser rodar fora de containers.)
 
 ```bash
-docker compose up --build -d
+docker compose up --build -d                              # RabbitMQ + os três serviços
 curl -X POST localhost:8080/orders -H "Content-Type: application/json" -d '{"customer":"ana","amount":99.9}'
-curl localhost:8080/orders
+docker compose logs payment-worker notification-worker    # o pedido foi cobrado e notificado
+docker compose up -d --scale payment-worker=2             # duas réplicas dividem a fila de pagamento
+scripts/demo-messaging.sh                                 # filas vs. pub/sub, medido
 ```
 
-Ou rode a imagem publicada (com SBOM e proveniência, veja [docs/releasing.md](docs/releasing.md#container-image)):
-
-```bash
-docker run --rm -p 8080:8080 ghcr.io/vitordasilvaoliveira/distributed-systems-lab/order-api:latest
-```
+Painel do RabbitMQ: <http://localhost:15672> (`lab` / `lab`, só local). Cada serviço também é publicado
+no GitHub Container Registry com SBOM e proveniência ([docs/releasing.md](docs/releasing.md#container-image)).
 
 Build e testes sem Docker:
 
 ```bash
-cd order-api
+cd order-api          # ou payment-worker, notification-worker
 ./mvnw verify          # compila, testa, verifica formatação e gera cobertura
 ./mvnw spotless:apply  # corrige a formatação
 ```
@@ -68,11 +69,16 @@ cd order-api
 ## Estrutura do repositório
 
 ```
-order-api/        serviço Spring Boot
-k6/               testes de carga
-scripts/          ferramentas do repositório
-docs/adr/         registros de decisão de arquitetura
-.github/          workflows de CI, templates, Dependabot
+order-api/            API HTTP: cria pedidos e publica OrderCreated
+payment-worker/       consumidor: cobra os pedidos (simulado)
+notification-worker/  consumidor: notifica os clientes (simulado)
+rabbitmq/             topologia de mensageria (exchanges, filas, bindings)
+k6/                   testes de carga
+scripts/              ferramentas do repositório
+docs/adr/             registros de decisão de arquitetura
+docs/events/          contratos dos eventos
+docs/results/         resultados medidos de cada passo
+.github/              workflows de CI, templates, Dependabot
 ```
 
 ## Como contribuir
