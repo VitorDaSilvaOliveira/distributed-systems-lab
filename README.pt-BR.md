@@ -1,4 +1,4 @@
-<!-- translation-of: README.md sha:ecb0664c4fc6d360820ec17e5a2f35a17594ece6 (update with: scripts/translations.sh sync) -->
+<!-- translation-of: README.md sha:89cd19399a1a56a7e977e8c5bc4b5f1e87e00662 (update with: scripts/translations.sh sync) -->
 # distributed-systems-lab
 
 [English](README.md) | **Português** | [Español](README.es.md)
@@ -33,7 +33,7 @@ Cada pedido é publicado uma vez e copiado para uma fila por serviço consumidor
 | --- | --- | --- | --- | --- |
 | 0 | Fluxo de entrega e guardrails do repositório | ✅ | [0004](docs/adr/0004-delivery-workflow.md) | [#0](https://lnkd.in/p/dg9x8d_k) |
 | 1 | Imagens de container enxutas, seguras e verificáveis | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | [#1](https://lnkd.in/p/dGm8hzYh) |
-| 2 | Filas vs. pub/sub | ✅ | [0006](docs/adr/0006-messaging-model.md) | — |
+| 2 | Filas vs. pub/sub | ✅ | [0006](docs/adr/0006-messaging-model.md) | [#2](https://lnkd.in/p/dpUt5nvm) |
 | 3 | Idempotência, retries e DLQ | ⏳ | — | — |
 | 4 | Outbox pattern | ⏳ | — | — |
 | 5 | Sagas e compensações | ⏳ | — | — |
