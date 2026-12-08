@@ -11,7 +11,7 @@
 
   <groupId>dev.lab</groupId>
   <artifactId>gateway</artifactId>
-  <version>0.5.1</version>
+  <version>0.6.0</version>
   <name>gateway</name>
   <description>API gateway (Spring Cloud Gateway) of the distributed-systems-lab</description>
 
