@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.1](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/compare/v0.5.0...v0.5.1) (2026-12-08)
+
+
+### Build
+
+* **deps:** Bump com.google.guava:guava ([a076016](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/a0760167b1d1a7c8fedd9bfadeed80a16fc8f4b6))
+* **deps:** Bump com.google.guava:guava from 33.7.2-jre to 33.8.0-jre in /discovery-server in the maven group across 1 directory ([#56](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/56)) ([a076016](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/a0760167b1d1a7c8fedd9bfadeed80a16fc8f4b6))
+* **tools:** Bump aquasec/trivy ([997dad5](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/997dad5ea67638f981bf3c2d7c971272d693f129))
+* **tools:** Bump aquasec/trivy from 0.76.2 to 0.77.0 in /tools in the tools group across 1 directory ([#54](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/54)) ([997dad5](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/997dad5ea67638f981bf3c2d7c971272d693f129))
+
 ## [0.5.0](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 
