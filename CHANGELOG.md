@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/compare/v0.4.0...v0.5.0) (2026-12-08)
+
+
+### Features
+
+* Spring Cloud platform, database per service and Kubernetes manifests ([#55](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/55)) ([ae6e314](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/ae6e31402c30d83f8c493c185826546001bd51e8))
+
+
+### Documentation
+
+* link the post of step [#2](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/2) ([#52](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/52)) ([62530b8](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/62530b8343acef3a17a10f5a677930cf093c3074)), closes [#44](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/44)
+
 ## [0.4.0](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/compare/v0.3.0...v0.4.0) (2026-12-02)
 
 
