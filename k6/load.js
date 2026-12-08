@@ -10,11 +10,12 @@ export const options = {
   },
 };
 
+// Through the gateway, like any client (results before ADR 0007 hit order-api directly on /orders).
 const BASE = __ENV.BASE_URL || 'http://localhost:8080';
 
 export default function () {
   const res = http.post(
-    `${BASE}/orders`,
+    `${BASE}/api/orders`,
     JSON.stringify({ customer: `customer-${__VU}`, amount: 99.9 }),
     { headers: { 'Content-Type': 'application/json' } },
   );

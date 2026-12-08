@@ -1,0 +1,66 @@
+# The whole platform on Kubernetes. Locally on kind: scripts/kind-up.sh (builds the images, loads them
+# into the cluster, applies these manifests in order and sends test orders through the gateway).
+#
+# Every resource has a "tier" label so the script can apply them in dependency order:
+#   base     namespace, settings and credentials
+#   backing  RabbitMQ, PostgreSQL, MySQL
+#   platform config-server, discovery-server
+#   app      gateway, order-api, payment-worker, notification-worker
+# Applied all at once (kubectl apply -k k8s) it still converges: pods that start before what they need
+# fail fast and are restarted, only more slowly (restart back-off).
+#
+# The RabbitMQ topology is not here: it is the same rabbitmq/ files docker compose uses, and kustomize
+# only reads files under this folder. The script creates the "rabbitmq-definitions" ConfigMap from them.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dsl
+
+resources:
+  - namespace.yaml
+  - rabbitmq.yaml
+  - postgres.yaml
+  - mysql.yaml
+  - config-server.yaml
+  - discovery-server.yaml
+  - gateway.yaml
+  - order-api.yaml
+  - payment-worker.yaml
+  - notification-worker.yaml
+
+generatorOptions:
+  labels:
+    tier: base
+
+configMapGenerator:
+  # What every Spring service needs to find the config server; the rest of its settings come from there
+  # (config-server/src/main/resources/config/), resolved against these variables. Same as docker-compose.yml.
+  - name: platform
+    literals:
+      - CONFIG_IMPORT=configserver:http://config-server:8888
+      # Without the config server a service would start with incomplete settings: fail instead.
+      - SPRING_CLOUD_CONFIG_FAIL_FAST=true
+      - EUREKA_URL=http://discovery-server:8761/eureka/
+      - RABBITMQ_HOST=rabbitmq
+
+secretGenerator:
+  # Lab credentials, the same as docker-compose.yml. A real cluster would take them from a secret store
+  # (External Secrets, Sealed Secrets, a cloud key vault) instead of the repository.
+  - name: rabbitmq
+    literals:
+      - RABBITMQ_USER=lab
+      - RABBITMQ_PASSWORD=lab
+  - name: orders-db
+    literals:
+      - DB_USER=lab
+      - DB_PASSWORD=lab
+  - name: payments-db
+    literals:
+      - DB_USER=lab
+      - DB_PASSWORD=lab
+      - MYSQL_ROOT_PASSWORD=lab-root
+
+# Images built locally and loaded into kind by the script. To run the published ones instead:
+#   images:
+#     - name: dsl/order-api
+#       newName: ghcr.io/<owner>/distributed-systems-lab/order-api
+#       newTag: <version>

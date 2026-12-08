@@ -3,12 +3,13 @@ version: 2
 # One grouped PR per ecosystem per week keeps the noise low.
 # Java major versions and Spring Boot major/minor versions are architectural decisions
 # (see docs/adr/0003-java-25-and-spring-boot-4.md): they are ignored here and upgraded through an ADR.
+# The Spring Cloud release train follows the Spring Boot minor version, so it moves together with it.
 # The cooldown waits a few days after a release before proposing it, which avoids
 # freshly published (possibly compromised or broken) versions.
 
 updates:
   - package-ecosystem: "maven"
-    directories: ["/order-api", "/payment-worker", "/notification-worker"]
+    directories: ["/config-server", "/discovery-server", "/gateway", "/order-api", "/payment-worker", "/notification-worker"]
     schedule:
       interval: "weekly"
       day: "monday"
@@ -22,12 +23,14 @@ updates:
     ignore:
       - dependency-name: "org.springframework.boot:*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "org.springframework.cloud:spring-cloud-dependencies"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     commit-message:
       prefix: "build(deps)"
     labels: ["type:dependencies"]
 
   - package-ecosystem: "docker"
-    directories: ["/order-api", "/payment-worker", "/notification-worker"]
+    directories: ["/config-server", "/discovery-server", "/gateway", "/order-api", "/payment-worker", "/notification-worker"]
     schedule:
       interval: "weekly"
       day: "monday"

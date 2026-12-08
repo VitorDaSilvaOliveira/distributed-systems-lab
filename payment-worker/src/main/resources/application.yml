@@ -1,12 +1,14 @@
 spring:
   application:
     name: payment-worker
-  # Local defaults; docker-compose.yml points the host to the rabbitmq service.
+  # Database, broker host/credentials and actuator settings come from the config server
+  # (config-server/src/main/resources/config/).
+  # Local runs and tests: optional, so they start without it. Containers set
+  # CONFIG_IMPORT=configserver:http://config-server:8888 (required) and SPRING_CLOUD_CONFIG_FAIL_FAST=true,
+  # so a service that cannot get its configuration stops (and is restarted) instead of running half-configured.
+  config:
+    import: ${CONFIG_IMPORT:optional:configserver:http://localhost:8888}
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: lab
-    password: lab
     listener:
       simple:
         # Take one message at a time: the next one is delivered only after the previous one is

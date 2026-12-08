@@ -1,5 +1,16 @@
 # The whole platform locally: docker compose up --build -d
-# Messaging topology: rabbitmq/definitions.json (see rabbitmq/README.md).
+# Entry point: the gateway on http://localhost:8080 (e.g. POST /api/orders).
+# Registry dashboard: http://localhost:8761. Messaging topology: rabbitmq/definitions.json.
+
+# Settings every Spring service needs to reach the config server. Everything else (broker, database,
+# registry) comes from config-server/src/main/resources/config/, resolved against these variables.
+x-config-client: &config-client
+  CONFIG_IMPORT: configserver:http://config-server:8888
+  # Without the config server a service would start with incomplete settings: fail instead.
+  SPRING_CLOUD_CONFIG_FAIL_FAST: "true"
+  EUREKA_URL: http://discovery-server:8761/eureka/
+  RABBITMQ_HOST: rabbitmq
+
 services:
   rabbitmq:
     image: rabbitmq:4.4.1-management@sha256:d74949457982b2e9d353f8c983f6b490b3b19b83c75209761c338df4c886fc52
@@ -15,32 +26,91 @@ services:
       timeout: 10s
       retries: 30
 
-  # Producer: publishes OrderCreated to the "orders" exchange.
-  order-api:
-    build: ./order-api
+  # One database per service, each picked for its service: orders in PostgreSQL, payments in MySQL.
+  postgres:
+    image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-U", "lab", "-d", "orders"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mysql:
+    image: mysql:9.7.4@sha256:b0007ee20ed1ad58819dda860ec0c5959bb649f2bcfaf5f772ba568a7b950afb
+    environment:
+      MYSQL_DATABASE: payments
+      MYSQL_USER: lab
+      MYSQL_PASSWORD: lab
+      MYSQL_ROOT_PASSWORD: lab-root
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ulab", "-plab"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Spring Cloud: configuration, registry and the single entry point.
+  config-server:
+    build: ./config-server
+
+  discovery-server:
+    build: ./discovery-server
+    ports:
+      - "8761:8761" # dashboard
+
+  gateway:
+    build: ./gateway
     ports:
       - "8080:8080"
+    environment: *config-client
+    depends_on: [config-server, discovery-server]
+    # The images are distroless (no shell for a healthcheck): a service that starts before the config
+    # server is up fails fast and is restarted until it gets its configuration.
+    restart: on-failure
+
+  # Producer: publishes OrderCreated to the "orders" exchange. Not exposed: reached through the gateway.
+  # Scale it to see the gateway spread requests over the instances in the registry:
+  #   docker compose up -d --scale order-api=2
+  order-api:
+    build: ./order-api
     environment:
-      SPRING_RABBITMQ_HOST: rabbitmq
+      <<: *config-client
+      DB_URL: jdbc:postgresql://postgres:5432/orders
     depends_on:
       rabbitmq:
         condition: service_healthy
+      postgres:
+        condition: service_healthy
+      config-server:
+        condition: service_started
+    restart: on-failure
 
   # Consumer of payment.order-created. Scale it to see replicas share the queue:
   #   docker compose up -d --scale payment-worker=2
   payment-worker:
     build: ./payment-worker
     environment:
-      SPRING_RABBITMQ_HOST: rabbitmq
+      <<: *config-client
+      DB_URL: jdbc:mysql://mysql:3306/payments
     depends_on:
       rabbitmq:
         condition: service_healthy
+      mysql:
+        condition: service_healthy
+      config-server:
+        condition: service_started
+    restart: on-failure
 
   # Consumer of notification.order-created: receives every order, independently of payment-worker.
   notification-worker:
     build: ./notification-worker
-    environment:
-      SPRING_RABBITMQ_HOST: rabbitmq
+    environment: *config-client
     depends_on:
       rabbitmq:
         condition: service_healthy
+      config-server:
+        condition: service_started
+    restart: on-failure

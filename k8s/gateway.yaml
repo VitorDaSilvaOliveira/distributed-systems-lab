@@ -1,0 +1,82 @@
+# Single entry point: /api/orders/** -> lb://order-api (instances from Eureka).
+# Locally: kubectl -n dsl port-forward svc/gateway 18080:8080. In a cloud cluster an Ingress or a
+# LoadBalancer Service would sit in front of it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  labels:
+    tier: app
+spec:
+  selector:
+    app: gateway
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels:
+    tier: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+        tier: app
+    spec:
+      # Configuration comes from the config server, not from the *_SERVICE_HOST/*_PORT variables
+      # Kubernetes would otherwise add for every Service in the namespace.
+      enableServiceLinks: false
+      securityContext:
+        # Distroless "nonroot" user.
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: dsl/gateway:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: platform
+          # Spring Boot exposes these when it detects Kubernetes. Startup gives the JVM time before liveness counts.
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # The only writable path (web server and JVM temporary files).
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

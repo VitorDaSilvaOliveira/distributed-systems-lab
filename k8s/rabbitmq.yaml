@@ -1,0 +1,90 @@
+# Broker. Single node with a volume: enough for the lab (a production cluster would use the RabbitMQ
+# Cluster Operator with 3 nodes, which the quorum queues are already declared for).
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+  labels:
+    tier: backing
+spec:
+  selector:
+    app: rabbitmq
+  ports:
+    - name: amqp
+      port: 5672
+    - name: management
+      port: 15672
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rabbitmq
+  labels:
+    tier: backing
+spec:
+  serviceName: rabbitmq
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rabbitmq
+  template:
+    metadata:
+      labels:
+        app: rabbitmq
+        tier: backing
+    spec:
+      # No *_SERVICE_HOST/*_PORT variables: some images read variables with their own prefix.
+      enableServiceLinks: false
+      securityContext:
+        # Run everything as the image's rabbitmq user (999), probes included. As root, the first probe
+        # (rabbitmq-diagnostics) could create /var/lib/rabbitmq/.erlang.cookie before the server, readable
+        # only by root, and the server would crash once on it. fsGroup makes the new volume writable by it.
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:4.4.1-management@sha256:d74949457982b2e9d353f8c983f6b490b3b19b83c75209761c338df4c886fc52
+          ports:
+            - containerPort: 5672
+            - containerPort: 15672
+          volumeMounts:
+            # Topology and the "lab" user, from rabbitmq/ (ConfigMap created by scripts/kind-up.sh).
+            - name: definitions
+              mountPath: /etc/rabbitmq/conf.d/20-lab.conf
+              subPath: rabbitmq.conf
+            - name: definitions
+              mountPath: /etc/rabbitmq/definitions.json
+              subPath: definitions.json
+            - name: data
+              mountPath: /var/lib/rabbitmq
+          readinessProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "check_running"]
+            periodSeconds: 10
+            timeoutSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "ping"]
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 15
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: definitions
+          configMap:
+            name: rabbitmq-definitions
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

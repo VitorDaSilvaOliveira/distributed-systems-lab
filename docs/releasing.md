@@ -17,7 +17,7 @@ The release PR can stay open and accumulate changes; merge it when a step is com
 
 The [`Publish image`](../.github/workflows/publish-image.yml) workflow pushes one image per service to
 GitHub Container Registry (`ghcr.io/vitordasilvaoliveira/distributed-systems-lab/<service>`, for
-`order-api`, `payment-worker` and `notification-worker`):
+`config-server`, `discovery-server`, `gateway`, `order-api`, `payment-worker` and `notification-worker`):
 
 | Event | Tags |
 | --- | --- |

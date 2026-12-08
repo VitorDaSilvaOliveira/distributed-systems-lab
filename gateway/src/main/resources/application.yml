@@ -1,0 +1,23 @@
+server:
+  port: ${PORT:8080}
+spring:
+  application:
+    name: gateway
+  # Registry address and actuator settings come from the config server (config/application.yml).
+  # Local runs and tests: optional, so they start without it. Containers set
+  # CONFIG_IMPORT=configserver:http://config-server:8888 (required) and SPRING_CLOUD_CONFIG_FAIL_FAST=true,
+  # so a service that cannot get its configuration stops (and is restarted) instead of running half-configured.
+  config:
+    import: ${CONFIG_IMPORT:optional:configserver:http://localhost:8888}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            # /api/orders/** -> any healthy instance of order-api, without the /api prefix.
+            - id: orders
+              uri: lb://order-api
+              predicates:
+                - Path=/api/orders/**
+              filters:
+                - StripPrefix=1
