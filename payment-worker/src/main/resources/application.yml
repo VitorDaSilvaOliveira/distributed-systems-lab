@@ -9,15 +9,26 @@ spring:
   config:
     import: ${CONFIG_IMPORT:optional:configserver:http://localhost:8888}
   rabbitmq:
+    # The broker confirms every publish: a message is moved to the DLQ only once the copy is safe there.
+    publisher-confirm-type: correlated
     listener:
       simple:
         # Take one message at a time: the next one is delivered only after the previous one is
         # acknowledged, so replicas share the queue evenly instead of one grabbing a batch.
         prefetch: 1
-        # Acknowledge after the listener returns; if it throws, the message goes back to the queue.
-        # (Retries and dead letters are step #3.)
+        # Acknowledge after the listener returns.
         acknowledge-mode: auto
+        # If it throws, reject without requeueing: the broker sends the message to the retry queue
+        # instead of handing it straight back (a hot loop). See FailureHandling and ADR 0008.
+        default-requeue-rejected: false
+logging:
+  level:
+    # RetryOrPark already logs each failed attempt in one line; skip Spring's stack trace for each retry.
+    org.springframework.amqp.listener.ConditionalRejectingErrorHandler: error
 lab:
   payment:
     # How long a simulated payment takes.
     time: 200ms
+  retry:
+    # Deliveries before a failing message is parked in the DLQ (1 first try + 2 retries).
+    max-attempts: 3

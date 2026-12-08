@@ -11,11 +11,70 @@
   "permissions": [
     { "user": "lab", "vhost": "/", "configure": ".*", "write": ".*", "read": ".*" }
   ],
+  "policies": [
+    {
+      "vhost": "/",
+      "name": "payment-retry",
+      "pattern": "^payment\\.order-created$",
+      "apply-to": "quorum_queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "orders.retry",
+        "dead-letter-routing-key": "payment.order-created",
+        "dead-letter-strategy": "at-least-once",
+        "overflow": "reject-publish"
+      }
+    },
+    {
+      "vhost": "/",
+      "name": "notification-retry",
+      "pattern": "^notification\\.order-created$",
+      "apply-to": "quorum_queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "orders.retry",
+        "dead-letter-routing-key": "notification.order-created",
+        "dead-letter-strategy": "at-least-once",
+        "overflow": "reject-publish"
+      }
+    },
+    {
+      "vhost": "/",
+      "name": "retry-delay",
+      "pattern": "\\.retry$",
+      "apply-to": "quorum_queues",
+      "priority": 0,
+      "definition": {
+        "message-ttl": 2000,
+        "dead-letter-exchange": "",
+        "dead-letter-strategy": "at-least-once",
+        "overflow": "reject-publish"
+      }
+    }
+  ],
   "exchanges": [
     {
       "name": "orders",
       "vhost": "/",
       "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "orders.retry",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "orders.dead-letter",
+      "vhost": "/",
+      "type": "direct",
       "durable": true,
       "auto_delete": false,
       "internal": false,
@@ -31,7 +90,35 @@
       "arguments": { "x-queue-type": "quorum" }
     },
     {
+      "name": "payment.order-created.retry",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "payment.order-created.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
       "name": "notification.order-created",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "notification.order-created.retry",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "notification.order-created.dlq",
       "vhost": "/",
       "durable": true,
       "auto_delete": false,
@@ -53,6 +140,38 @@
       "destination": "notification.order-created",
       "destination_type": "queue",
       "routing_key": "order.created",
+      "arguments": {}
+    },
+    {
+      "source": "orders.retry",
+      "vhost": "/",
+      "destination": "payment.order-created.retry",
+      "destination_type": "queue",
+      "routing_key": "payment.order-created",
+      "arguments": {}
+    },
+    {
+      "source": "orders.retry",
+      "vhost": "/",
+      "destination": "notification.order-created.retry",
+      "destination_type": "queue",
+      "routing_key": "notification.order-created",
+      "arguments": {}
+    },
+    {
+      "source": "orders.dead-letter",
+      "vhost": "/",
+      "destination": "payment.order-created.dlq",
+      "destination_type": "queue",
+      "routing_key": "payment.order-created",
+      "arguments": {}
+    },
+    {
+      "source": "orders.dead-letter",
+      "vhost": "/",
+      "destination": "notification.order-created.dlq",
+      "destination_type": "queue",
+      "routing_key": "notification.order-created",
       "arguments": {}
     }
   ]

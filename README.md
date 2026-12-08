@@ -86,7 +86,7 @@ discovery-server/     service registry (Eureka)
 order-api/            HTTP API: stores orders (PostgreSQL), publishes OrderCreated
 payment-worker/       consumer: charges orders (simulated), stores payments (MySQL)
 notification-worker/  consumer: notifies customers (simulated)
-rabbitmq/             messaging topology (exchanges, queues, bindings)
+rabbitmq/             messaging topology (exchanges, queues, bindings, retry and dead-letter policies)
 k6/                   load tests
 k8s/                  Kubernetes manifests (kustomize)
 scripts/              repository tooling
