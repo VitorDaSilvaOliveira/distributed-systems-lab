@@ -10,6 +10,10 @@ import org.springframework.stereotype.Component;
 /**
  * Tells the customer about each order. It has its own queue, bound to the same exchange as payment-worker's,
  * so it receives every order whatever payment-worker does (pub/sub), and catches up after being down.
+ *
+ * <p>If anything here throws, {@link RetryOrPark} decides: retry after a delay, or park in the DLQ.
+ * Notifications are at-least-once: a redelivered event sends the email again, which is better than not
+ * sending it (ADR 0008).
  */
 @Component
 public class NotificationListener {
@@ -22,7 +26,7 @@ public class NotificationListener {
         this.emailTime = emailTime;
     }
 
-    @RabbitListener(queues = "notification.order-created")
+    @RabbitListener(queues = FailureHandling.QUEUE)
     public void on(OrderCreated event) throws InterruptedException {
         // Simulated email provider: it only takes time.
         Thread.sleep(emailTime);

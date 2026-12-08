@@ -1,4 +1,4 @@
-<!-- translation-of: README.md sha:4d973a2cd17ee3e4a72d4022423c9f18c592bf6d (update with: scripts/translations.sh sync) -->
+<!-- translation-of: README.md sha:e8637a34895b2bc7a17af957cdeb807b7610788d (update with: scripts/translations.sh sync) -->
 # distributed-systems-lab
 
 [English](README.md) | [Português](README.pt-BR.md) | **Español**
@@ -89,7 +89,7 @@ discovery-server/     registro de servicios (Eureka)
 order-api/            API HTTP: guarda pedidos (PostgreSQL) y publica OrderCreated
 payment-worker/       consumidor: cobra los pedidos (simulado) y guarda los pagos (MySQL)
 notification-worker/  consumidor: notifica a los clientes (simulado)
-rabbitmq/             topología de mensajería (exchanges, colas, bindings)
+rabbitmq/             topología de mensajería (exchanges, colas, bindings, políticas de retry y dead-letter)
 k6/                   pruebas de carga
 k8s/                  manifiestos de Kubernetes (kustomize)
 scripts/              herramientas del repositorio
