@@ -24,6 +24,13 @@
 
   <dependencyManagement>
     <dependencies>
+      <!-- Eureka server brings Guava 33.0.0 transitively, affected by CVE-2026-102554 (HIGH, DoS on
+           deserialization). Pinned to the fixed release until Spring Cloud ships it; Dependabot keeps it current. -->
+      <dependency>
+        <groupId>com.google.guava</groupId>
+        <artifactId>guava</artifactId>
+        <version>33.7.2-jre</version>
+      </dependency>
       <dependency>
         <groupId>org.springframework.cloud</groupId>
         <artifactId>spring-cloud-dependencies</artifactId>
