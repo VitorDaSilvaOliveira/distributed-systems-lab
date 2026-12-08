@@ -1,0 +1,65 @@
+# Consumer of payment.order-created; replicas share the queue (competing consumers).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-worker
+  labels:
+    tier: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-worker
+  template:
+    metadata:
+      labels:
+        app: payment-worker
+        tier: app
+    spec:
+      # Configuration comes from the config server, not from the *_SERVICE_HOST/*_PORT variables
+      # Kubernetes would otherwise add for every Service in the namespace.
+      enableServiceLinks: false
+      securityContext:
+        # Distroless "nonroot" user.
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: payment-worker
+          image: dsl/payment-worker:local
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: platform
+            - secretRef:
+                name: rabbitmq
+          env:
+            - name: DB_URL
+              value: jdbc:mysql://mysql:3306/payments
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef: { name: payments-db, key: DB_USER }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: payments-db, key: DB_PASSWORD }
+          # No HTTP server, so no HTTP probes: if the process dies the pod is restarted. A liveness check
+          # that also sees a stuck listener needs an actuator endpoint (with retries and dead letters, step #3).
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # The only writable path (JVM temporary files).
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

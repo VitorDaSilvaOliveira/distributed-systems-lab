@@ -33,7 +33,8 @@ start() {
   docker compose down >/dev/null 2>&1
   docker compose up -d --no-build "$@" >/dev/null 2>&1
   for _ in $(seq 1 90); do
-    if curl -sf "$API/actuator/health/readiness" >/dev/null 2>&1 &&
+    # The gateway answers 200 on /api/orders only once order-api is up and in the registry.
+    if [ "$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$API/api/orders")" = 200 ] &&
       [ "$(queue payment.order-created consumers)" -ge 1 ] 2>/dev/null &&
       [ "$(queue notification.order-created consumers)" -ge 1 ] 2>/dev/null; then
       return
@@ -47,7 +48,7 @@ start() {
 create_orders() {
   log "creating $ORDERS orders"
   for i in $(seq 1 "$ORDERS"); do
-    curl -sf -o /dev/null -X POST "$API/orders" -H "Content-Type: application/json" \
+    curl -sf -o /dev/null -X POST "$API/api/orders" -H "Content-Type: application/json" \
       -d "{\"customer\":\"customer-$i\",\"amount\":10}"
   done
 }

@@ -1,4 +1,4 @@
-<!-- translation-of: README.md sha:89cd19399a1a56a7e977e8c5bc4b5f1e87e00662 (update with: scripts/translations.sh sync) -->
+<!-- translation-of: README.md sha:4d973a2cd17ee3e4a72d4022423c9f18c592bf6d (update with: scripts/translations.sh sync) -->
 # distributed-systems-lab
 
 [English](README.md) | [Português](README.pt-BR.md) | **Español**
@@ -17,15 +17,20 @@ Cada paso se documenta en un [Architecture Decision Record](docs/adr/) (registro
 
 ```mermaid
 flowchart LR
-    client([Cliente]) -->|HTTP| api[order-api]
+    client([Cliente]) -->|HTTP /api/orders| gw[gateway]
+    gw -->|lb://order-api| api[order-api × N]
+    api --> pg[(PostgreSQL)]
     api -->|OrderCreated| ex{{exchange: orders}}
     ex -->|order.created| qp[(payment.order-created)]
     ex -->|order.created| qn[(notification.order-created)]
     qp --> pay[payment-worker × N]
+    pay --> my[(MySQL)]
     qn --> notif[notification-worker]
+    cfg[config-server] -.->|configuración| gw & api & pay & notif
+    reg[discovery-server] -.->|instancias| gw
 ```
 
-Cada pedido se publica una vez y se copia a una cola por servicio consumidor (pub/sub); las réplicas de un servicio se reparten su cola (competing consumers). Topología: [rabbitmq/](rabbitmq/README.md); evento: [OrderCreated](docs/events/order-created.md).
+El cliente solo ve el gateway, que reparte la carga entre las instancias de `order-api` registradas en Eureka; cada servicio obtiene su configuración del config server y tiene su propia base de datos (pedidos en PostgreSQL, pagos en MySQL) ([ADR 0007](docs/adr/0007-spring-cloud-platform.md)). Cada pedido se publica una vez y se copia a una cola por servicio consumidor (pub/sub); las réplicas de un servicio se reparten su cola (competing consumers). Topología: [rabbitmq/](rabbitmq/README.md); evento: [OrderCreated](docs/events/order-created.md).
 
 ## Hoja de ruta
 
@@ -34,6 +39,7 @@ Cada pedido se publica una vez y se copia a una cola por servicio consumidor (pu
 | 0 | Flujo de entrega y salvaguardas del repositorio | ✅ | [0004](docs/adr/0004-delivery-workflow.md) | [#0](https://lnkd.in/p/dg9x8d_k) |
 | 1 | Imágenes de contenedor ligeras, seguras y verificables | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | [#1](https://lnkd.in/p/dGm8hzYh) |
 | 2 | Colas vs. pub/sub | ✅ | [0006](docs/adr/0006-messaging-model.md) | [#2](https://lnkd.in/p/dpUt5nvm) |
+| 2+ | Plataforma Spring Cloud (gateway, config, registry), base de datos por servicio, manifiestos Kubernetes | ✅ | [0007](docs/adr/0007-spring-cloud-platform.md) | — |
 | 3 | Idempotencia, reintentos y DLQ | ⏳ | — | — |
 | 4 | Patrón outbox | ⏳ | — | — |
 | 5 | Sagas y compensaciones | ⏳ | — | — |
@@ -48,20 +54,28 @@ Cada pedido se publica una vez y se copia a una cola por servicio consumidor (pu
 Requisitos: Docker. (Java 25 solo si quieres ejecutarlo fuera de contenedores.)
 
 ```bash
-docker compose up --build -d                              # RabbitMQ + los tres servicios
-curl -X POST localhost:8080/orders -H "Content-Type: application/json" -d '{"customer":"ana","amount":99.9}'
+docker compose up --build -d                              # broker, bases de datos, Spring Cloud y los servicios
+curl -X POST localhost:8080/api/orders -H "Content-Type: application/json" -d '{"customer":"ana","amount":99.9}'
 docker compose logs payment-worker notification-worker    # el pedido se cobró y se notificó
 docker compose up -d --scale payment-worker=2             # dos réplicas se reparten la cola de pagos
+docker compose up -d --scale order-api=2                  # el gateway reparte las peticiones entre las dos
 scripts/demo-messaging.sh                                 # colas vs. pub/sub, medido
 ```
 
-Panel de RabbitMQ: <http://localhost:15672> (`lab` / `lab`, solo local). Cada servicio también se publica
+Panel de RabbitMQ: <http://localhost:15672> (`lab` / `lab`, solo local). Panel de Eureka: <http://localhost:8761>. Cada servicio también se publica
 en GitHub Container Registry con SBOM y procedencia ([docs/releasing.md](docs/releasing.md#container-image)).
 
-Compilar y probar sin Docker:
+En Kubernetes (kind), la misma plataforma con dos réplicas de `order-api`, comprobada de punta a punta:
 
 ```bash
-cd order-api          # o payment-worker, notification-worker
+scripts/kind-up.sh                # clúster, imágenes, manifiestos k8s/, pedidos de prueba por el gateway
+kind delete cluster --name dsl    # elimina el clúster
+```
+
+Compilar y probar sin Docker (las pruebas de repositorio levantan PostgreSQL/MySQL con Testcontainers, así que necesitan Docker):
+
+```bash
+cd order-api          # o la carpeta de cualquier otro servicio
 ./mvnw verify          # compila, prueba, verifica el formato y genera la cobertura
 ./mvnw spotless:apply  # corrige el formato
 ```
@@ -69,11 +83,15 @@ cd order-api          # o payment-worker, notification-worker
 ## Estructura del repositorio
 
 ```
-order-api/            API HTTP: crea pedidos y publica OrderCreated
-payment-worker/       consumidor: cobra los pedidos (simulado)
+gateway/              punto de entrada único (Spring Cloud Gateway)
+config-server/        configuración de todos los servicios (Spring Cloud Config)
+discovery-server/     registro de servicios (Eureka)
+order-api/            API HTTP: guarda pedidos (PostgreSQL) y publica OrderCreated
+payment-worker/       consumidor: cobra los pedidos (simulado) y guarda los pagos (MySQL)
 notification-worker/  consumidor: notifica a los clientes (simulado)
 rabbitmq/             topología de mensajería (exchanges, colas, bindings)
 k6/                   pruebas de carga
+k8s/                  manifiestos de Kubernetes (kustomize)
 scripts/              herramientas del repositorio
 docs/adr/             registros de decisiones de arquitectura
 docs/events/          contratos de los eventos

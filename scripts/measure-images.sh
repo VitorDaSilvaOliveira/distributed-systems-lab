@@ -27,7 +27,7 @@ native() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else pri
 
 workdir="$(native "$(mktemp -d)")"
 cleanup() {
-  docker rm -f dsl-measure-naive dsl-measure-optimized dsl-measure-rabbitmq >/dev/null 2>&1 || true
+  docker rm -f dsl-measure-naive dsl-measure-optimized dsl-measure-rabbitmq dsl-measure-postgres >/dev/null 2>&1 || true
   docker network rm dsl-measure >/dev/null 2>&1 || true
   rm -rf "$workdir"
 }
@@ -54,6 +54,17 @@ docker run -d --name dsl-measure-rabbitmq --network dsl-measure \
   "$rabbitmq_image" >/dev/null
 for _ in $(seq 1 60); do
   if docker exec dsl-measure-rabbitmq rabbitmq-diagnostics -q check_running >/dev/null 2>&1; then break; fi
+  sleep 2
+done
+
+# Since the Spring Cloud step, order-api stores orders in PostgreSQL. Both images run without the config
+# server and the registry: the settings it would serve are passed as environment variables below.
+log "starting PostgreSQL"
+postgres_image="$(sed -n 's/^ *image: \(postgres:.*\)$/\1/p' docker-compose.yml)"
+docker run -d --name dsl-measure-postgres --network dsl-measure \
+  -e POSTGRES_DB=orders -e POSTGRES_USER=lab -e POSTGRES_PASSWORD=lab "$postgres_image" >/dev/null
+for _ in $(seq 1 60); do
+  if docker exec dsl-measure-postgres pg_isready -q -U lab -d orders >/dev/null 2>&1; then break; fi
   sleep 2
 done
 
@@ -113,7 +124,10 @@ EOF
   docker rm -f "$container" >/dev/null 2>&1 || true
   t0="$(now_ms)"
   docker run -d --name "$container" --network dsl-measure -p "$port:8080" \
-    -e SPRING_RABBITMQ_HOST=dsl-measure-rabbitmq "$tag" >/dev/null
+    -e SPRING_RABBITMQ_HOST=dsl-measure-rabbitmq -e SPRING_RABBITMQ_USERNAME=lab -e SPRING_RABBITMQ_PASSWORD=lab \
+    -e SPRING_DATASOURCE_URL=jdbc:postgresql://dsl-measure-postgres:5432/orders \
+    -e SPRING_DATASOURCE_USERNAME=lab -e SPRING_DATASOURCE_PASSWORD=lab \
+    -e EUREKA_CLIENT_ENABLED=false -e MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED=true "$tag" >/dev/null
   local ready=""
   for _ in $(seq 1 300); do
     if curl -sf "http://localhost:$port/actuator/health/readiness" >/dev/null 2>&1; then

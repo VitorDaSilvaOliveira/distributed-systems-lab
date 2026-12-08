@@ -11,6 +11,21 @@
       "extra-files": [
         {
           "type": "xml",
+          "path": "config-server/pom.xml",
+          "xpath": "//*[local-name()='project']/*[local-name()='version']"
+        },
+        {
+          "type": "xml",
+          "path": "discovery-server/pom.xml",
+          "xpath": "//*[local-name()='project']/*[local-name()='version']"
+        },
+        {
+          "type": "xml",
+          "path": "gateway/pom.xml",
+          "xpath": "//*[local-name()='project']/*[local-name()='version']"
+        },
+        {
+          "type": "xml",
           "path": "order-api/pom.xml",
           "xpath": "//*[local-name()='project']/*[local-name()='version']"
         },

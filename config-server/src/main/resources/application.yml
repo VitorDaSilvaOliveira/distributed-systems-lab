@@ -1,0 +1,23 @@
+server:
+  port: ${PORT:8888}
+spring:
+  application:
+    name: config-server
+  profiles:
+    # "native" reads files instead of a Git repository: the configuration is versioned with the code in
+    # this repository and shipped in the image (or mounted from a ConfigMap on Kubernetes).
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: ${CONFIG_LOCATION:classpath:/config}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

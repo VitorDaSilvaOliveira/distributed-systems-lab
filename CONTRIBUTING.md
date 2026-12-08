@@ -26,10 +26,10 @@ Example: `feat(order-api): publish OrderCreated via outbox`
 
 ## Local checks
 
-Each service (`order-api`, `payment-worker`, `notification-worker`) is an independent Maven project:
+Each service (`config-server`, `discovery-server`, `gateway`, `order-api`, `payment-worker`, `notification-worker`) is an independent Maven project:
 
 ```bash
-cd order-api            # or payment-worker, notification-worker
+cd order-api            # or any other service folder
 ./mvnw spotless:apply   # format
 ./mvnw verify           # what CI runs for that service
 ```

@@ -1,0 +1,77 @@
+# Eureka registry. The gateway finds the order-api pods here (ADR 0007: why not only Kubernetes DNS).
+apiVersion: v1
+kind: Service
+metadata:
+  name: discovery-server
+  labels:
+    tier: platform
+spec:
+  selector:
+    app: discovery-server
+  ports:
+    - name: http
+      port: 8761
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discovery-server
+  labels:
+    tier: platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: discovery-server
+  template:
+    metadata:
+      labels:
+        app: discovery-server
+        tier: platform
+    spec:
+      # Configuration comes from the config server, not from the *_SERVICE_HOST/*_PORT variables
+      # Kubernetes would otherwise add for every Service in the namespace.
+      enableServiceLinks: false
+      securityContext:
+        # Distroless "nonroot" user.
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: discovery-server
+          image: dsl/discovery-server:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8761
+          # Spring Boot exposes these when it detects Kubernetes. Startup gives the JVM time before liveness counts.
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # The only writable path (web server and JVM temporary files).
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

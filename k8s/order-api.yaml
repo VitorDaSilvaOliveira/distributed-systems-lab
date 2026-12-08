@@ -1,0 +1,78 @@
+# Two replicas: the gateway spreads requests over the instances registered in Eureka.
+# No Service: nothing calls order-api by DNS, only through the gateway.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-api
+  labels:
+    tier: app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: order-api
+  template:
+    metadata:
+      labels:
+        app: order-api
+        tier: app
+    spec:
+      # Configuration comes from the config server, not from the *_SERVICE_HOST/*_PORT variables
+      # Kubernetes would otherwise add for every Service in the namespace.
+      enableServiceLinks: false
+      securityContext:
+        # Distroless "nonroot" user.
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: order-api
+          image: dsl/order-api:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: platform
+            - secretRef:
+                name: rabbitmq
+          env:
+            - name: DB_URL
+              value: jdbc:postgresql://postgres:5432/orders
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef: { name: orders-db, key: DB_USER }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: orders-db, key: DB_PASSWORD }
+          # Spring Boot exposes these when it detects Kubernetes. Startup gives the JVM time before liveness counts.
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # The only writable path (web server and JVM temporary files).
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
