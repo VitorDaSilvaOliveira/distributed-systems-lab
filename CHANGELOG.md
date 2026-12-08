@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/compare/v0.5.1...v0.6.0) (2026-12-08)
+
+
+### Features
+
+* **payment-worker:** charge each order once (idempotent consumer) ([#66](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/66)) ([bddf7e3](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/bddf7e3518c9e6e9b082ed9f94b53ce9d6365cb1)), closes [#60](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/60)
+* retry failed messages after a delay and park the rest in a DLQ ([#64](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/64)) ([a8761ee](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/a8761eef845a5e2d13b5419db9c4c2982755fb1f)), closes [#58](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/58) [#59](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/59)
+
+
+### Documentation
+
+* **adr:** record the retry, dead-letter and idempotency strategy ([#68](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/68)) ([38d176f](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/commit/38d176f4ff807e9e45bf8e30c67891a830855800)), closes [#62](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/issues/62)
+
 ## [0.5.1](https://github.com/VitorDaSilvaOliveira/distributed-systems-lab/compare/v0.5.0...v0.5.1) (2026-12-08)
 
 
