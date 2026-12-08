@@ -1,4 +1,4 @@
-<!-- translation-of: README.md sha:e8637a34895b2bc7a17af957cdeb807b7610788d (update with: scripts/translations.sh sync) -->
+<!-- translation-of: README.md sha:895196a4e962a6616def8f5737a665de9e93b593 (update with: scripts/translations.sh sync) -->
 # distributed-systems-lab
 
 [English](README.md) | [Português](README.pt-BR.md) | **Español**
@@ -24,13 +24,16 @@ flowchart LR
     ex -->|order.created| qp[(payment.order-created)]
     ex -->|order.created| qn[(notification.order-created)]
     qp --> pay[payment-worker × N]
+    pay -.->|falla: reintento en 2 s| rq[(payment.order-created.retry)]
+    rq -.-> qp
+    pay -.->|se rinde| dlq[(payment.order-created.dlq)]
     pay --> my[(MySQL)]
     qn --> notif[notification-worker]
     cfg[config-server] -.->|configuración| gw & api & pay & notif
     reg[discovery-server] -.->|instancias| gw
 ```
 
-El cliente solo ve el gateway, que reparte la carga entre las instancias de `order-api` registradas en Eureka; cada servicio obtiene su configuración del config server y tiene su propia base de datos (pedidos en PostgreSQL, pagos en MySQL) ([ADR 0007](docs/adr/0007-spring-cloud-platform.md)). Cada pedido se publica una vez y se copia a una cola por servicio consumidor (pub/sub); las réplicas de un servicio se reparten su cola (competing consumers). Topología: [rabbitmq/](rabbitmq/README.md); evento: [OrderCreated](docs/events/order-created.md).
+El cliente solo ve el gateway, que reparte la carga entre las instancias de `order-api` registradas en Eureka; cada servicio obtiene su configuración del config server y tiene su propia base de datos (pedidos en PostgreSQL, pagos en MySQL) ([ADR 0007](docs/adr/0007-spring-cloud-platform.md)). Cada pedido se publica una vez y se copia a una cola por servicio consumidor (pub/sub); las réplicas de un servicio se reparten su cola (competing consumers). Un mensaje que falla se reintenta a través de una cola de reintentos y se aparca en una dead-letter queue cuando no va a salir bien, y un pedido repetido nunca se cobra dos veces (consumidor idempotente) ([ADR 0008](docs/adr/0008-retries-dead-letters-idempotency.md)). Topología: [rabbitmq/](rabbitmq/README.md); evento: [OrderCreated](docs/events/order-created.md).
 
 ## Hoja de ruta
 
@@ -40,7 +43,7 @@ El cliente solo ve el gateway, que reparte la carga entre las instancias de `ord
 | 1 | Imágenes de contenedor ligeras, seguras y verificables | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | [#1](https://lnkd.in/p/dGm8hzYh) |
 | 2 | Colas vs. pub/sub | ✅ | [0006](docs/adr/0006-messaging-model.md) | [#2](https://lnkd.in/p/dpUt5nvm) |
 | 2+ | Plataforma Spring Cloud (gateway, config, registry), base de datos por servicio, manifiestos Kubernetes | ✅ | [0007](docs/adr/0007-spring-cloud-platform.md) | — |
-| 3 | Idempotencia, reintentos y DLQ | ⏳ | — | — |
+| 3 | Idempotencia, reintentos y DLQ | ✅ | [0008](docs/adr/0008-retries-dead-letters-idempotency.md) | — |
 | 4 | Patrón outbox | ⏳ | — | — |
 | 5 | Sagas y compensaciones | ⏳ | — | — |
 | 6 | Observabilidad con OpenTelemetry | ⏳ | — | — |
@@ -60,6 +63,7 @@ docker compose logs payment-worker notification-worker    # el pedido se cobró 
 docker compose up -d --scale payment-worker=2             # dos réplicas se reparten la cola de pagos
 docker compose up -d --scale order-api=2                  # el gateway reparte las peticiones entre las dos
 scripts/demo-messaging.sh                                 # colas vs. pub/sub, medido
+scripts/demo-failures.sh                                  # reintentos, DLQ y duplicados, medido
 ```
 
 Panel de RabbitMQ: <http://localhost:15672> (`lab` / `lab`, solo local). Panel de Eureka: <http://localhost:8761>. Cada servicio también se publica

@@ -21,13 +21,16 @@ flowchart LR
     ex -->|order.created| qp[(payment.order-created)]
     ex -->|order.created| qn[(notification.order-created)]
     qp --> pay[payment-worker × N]
+    pay -.->|fails: retry in 2 s| rq[(payment.order-created.retry)]
+    rq -.-> qp
+    pay -.->|gives up| dlq[(payment.order-created.dlq)]
     pay --> my[(MySQL)]
     qn --> notif[notification-worker]
     cfg[config-server] -.->|settings| gw & api & pay & notif
     reg[discovery-server] -.->|instances| gw
 ```
 
-Clients only see the gateway, which load-balances over the `order-api` instances registered in Eureka; every service gets its settings from the config server and owns its database (orders in PostgreSQL, payments in MySQL) ([ADR 0007](docs/adr/0007-spring-cloud-platform.md)). Every order is published once and copied to one queue per consuming service (pub/sub); the replicas of a service share its queue (competing consumers). Topology: [rabbitmq/](rabbitmq/README.md); event: [OrderCreated](docs/events/order-created.md).
+Clients only see the gateway, which load-balances over the `order-api` instances registered in Eureka; every service gets its settings from the config server and owns its database (orders in PostgreSQL, payments in MySQL) ([ADR 0007](docs/adr/0007-spring-cloud-platform.md)). Every order is published once and copied to one queue per consuming service (pub/sub); the replicas of a service share its queue (competing consumers). A message that fails is retried through a retry queue and parked in a dead-letter queue when it will not succeed, and a repeated order is never charged twice (idempotent consumer) ([ADR 0008](docs/adr/0008-retries-dead-letters-idempotency.md)). Topology: [rabbitmq/](rabbitmq/README.md); event: [OrderCreated](docs/events/order-created.md).
 
 ## Roadmap
 
@@ -37,7 +40,7 @@ Clients only see the gateway, which load-balances over the `order-api` instances
 | 1 | Lean, secure and verifiable container images | ✅ | [0005](docs/adr/0005-container-image-strategy.md) | [#1](https://lnkd.in/p/dGm8hzYh) |
 | 2 | Queues vs. pub/sub | ✅ | [0006](docs/adr/0006-messaging-model.md) | [#2](https://lnkd.in/p/dpUt5nvm) |
 | 2+ | Spring Cloud platform (gateway, config, registry), database per service, Kubernetes manifests | ✅ | [0007](docs/adr/0007-spring-cloud-platform.md) | — |
-| 3 | Idempotency, retries and DLQ | ⏳ | — | — |
+| 3 | Idempotency, retries and DLQ | ✅ | [0008](docs/adr/0008-retries-dead-letters-idempotency.md) | — |
 | 4 | Outbox pattern | ⏳ | — | — |
 | 5 | Sagas and compensations | ⏳ | — | — |
 | 6 | Observability with OpenTelemetry | ⏳ | — | — |
@@ -57,6 +60,7 @@ docker compose logs payment-worker notification-worker    # the order was charge
 docker compose up -d --scale payment-worker=2             # two replicas share the payment queue
 docker compose up -d --scale order-api=2                  # the gateway spreads requests over both
 scripts/demo-messaging.sh                                 # queues vs. pub/sub, measured
+scripts/demo-failures.sh                                  # retries, DLQ and duplicates, measured
 ```
 
 RabbitMQ management UI: <http://localhost:15672> (`lab` / `lab`, local only). Eureka dashboard: <http://localhost:8761>. Every service is also
