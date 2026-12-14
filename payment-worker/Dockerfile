@@ -29,7 +29,7 @@ RUN mvn -B -q -ntp package -DskipTests -Djacoco.skip=true \
     && java -Djarmode=tools -jar target/payment-worker.jar extract --layers --launcher --destination /layers
 
 # 2) Runtime: just the JRE, no shell, no package manager, non-root user.
-FROM gcr.io/distroless/java25-debian13:nonroot@sha256:4618e7a1a1f5177222985347e1ffd503076f6be5837b89c8fd02800bd8551bde
+FROM gcr.io/distroless/java25-debian13:nonroot@sha256:1824306a43ade0e23658a606e8b6bd4422778a5e5d437cfc7c4035dce32396ca
 WORKDIR /app
 COPY --from=build /layers/dependencies/ ./
 COPY --from=build /layers/spring-boot-loader/ ./
